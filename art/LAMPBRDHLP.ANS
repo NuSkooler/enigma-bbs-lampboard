@@ -7,6 +7,7 @@
   [0;1;37mV                  [0;37mToggle your new scan areas / all areas
   [0;1;37mF                  [0;37mToggle showing only areas with new messages
   [0;1;37mM                  [0;37mMark the highlighted area read
+  [0;1;37mP                  [0;37mPost a new message in the highlighted area
   [0;1;37mR                  [0;37mRe-scan for new messages
   [0;1;37mS                  [0;37mSort by the next column (then back to board order)
   [0;1;37mO                  [0;37mFlip the sort order

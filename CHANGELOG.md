@@ -16,3 +16,4 @@ All notable changes to lampboard are listed here. The format follows [Keep a Cha
   - Feature detection at startup and on entry instead of a version gate; non-ANSI callers are sent on or back with a message.
   - Placeholder art (`LAMPBRD`, `LAMPBRDHLP`).
   - Read rows are dim across every column; the Total column has no colour of its own.
+- `p` posts a new message in the highlighted area (`postNew`, `postMenu`, default `messageBaseNewPost`). The editor gets the area as `extraArgs.messageAreaTag`, so the caller's current area is not changed. Private mail, ActivityPub, the rest of System Internal and areas without write access get a status line instead (`postPrivateText`, `postActivityPubText`, `postNoWriteText`).
