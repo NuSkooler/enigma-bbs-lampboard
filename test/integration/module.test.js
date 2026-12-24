@@ -487,6 +487,123 @@ describe('integration: lampboard module', { skip }, () => {
         assert.equal(text(inst, 2), 'That area cannot be opened right now.');
     });
 
+    //  ── p: post a new message ───────────────────────────────────────────────
+
+    const gotoCalls = client => client.menuStack.calls.filter(c => 'goto' === c[0]);
+
+    it('p: opens the post menu with the area; the current area is not changed', async () => {
+        const { inst, client } = await enter('lampboardMain');
+        client.press('n'); //  fsx_gen
+        client.press('p');
+        await settle();
+        const gotos = gotoCalls(client);
+        assert.equal(gotos.length, 1);
+        assert.equal(gotos[0][1], 'messageBaseNewPost');
+        assert.deepEqual(gotos[0][2], { extraArgs: { messageAreaTag: 'fsx_gen' } });
+        assert.equal(client.user.getProperty(UserProps.MessageAreaTag), undefined);
+
+        //  shift + p, and an area with nothing new works the same
+        client.press('', 'down arrow'); //  fsx_bbs
+        client.press('P', 'shift + p');
+        await settle();
+        assert.deepEqual(gotoCalls(client)[1][2], {
+            extraArgs: { messageAreaTag: 'fsx_bbs' },
+        });
+        assert.equal(focusedKey(inst), 'fsx_bbs');
+    });
+
+    it('p: config.postMenu names the menu', async () => {
+        const { client } = await enter('lampboardMain', {
+            config: { postMenu: 'myNewPost' },
+        });
+        client.press('n'); //  fsx_gen
+        client.press('p');
+        await settle();
+        assert.equal(gotoCalls(client)[0][1], 'myNewPost');
+    });
+
+    it('p on private mail: points to the mailbox, no navigation', async () => {
+        const { inst, client } = await enter('lampboardMain');
+        assert.equal(focusedKey(inst), 'private_mail');
+        client.press('p');
+        await settle();
+        assert.deepEqual(client.menuStack.calls, []);
+        assert.equal(text(inst, 2), 'Private mail is written from your mailbox');
+    });
+
+    it('p on the rest of System Internal: cannot post, no navigation', async () => {
+        const { inst, client } = await enter('lampboardMain');
+        client.press('', 'down arrow'); //  local_bulletin
+        assert.equal(focusedKey(inst), 'local_bulletin');
+        client.press('p');
+        await settle();
+        assert.deepEqual(client.menuStack.calls, []);
+        assert.equal(text(inst, 2), 'You cannot post in System Bulletins');
+    });
+
+    it('p on an ActivityPub area: a status line, no navigation, pointer untouched', async () => {
+        const { inst, client } = await enter('lampboardMain');
+        client.press('n');
+        client.press('n');
+        client.press('n'); //  activitypub_shared
+        assert.equal(focusedKey(inst), 'activitypub_shared');
+        client.press('p');
+        await settle();
+        assert.deepEqual(client.menuStack.calls, []);
+        assert.deepEqual(db.markCalls, []);
+        assert.equal(
+            text(inst, 2),
+            'Fediverse is an ActivityPub area: post from the ActivityPub menu'
+        );
+    });
+
+    it('p on an area without write access: a status line, no navigation', async () => {
+        const client = new H.FakeClient();
+        client.acs.hasMessageAreaWrite = area => 'fsx_gen' !== area.areaTag;
+        const { inst } = await enter('lampboardMain', { client });
+        client.press('n'); //  fsx_gen
+        client.press('p');
+        await settle();
+        assert.deepEqual(client.menuStack.calls, []);
+        assert.equal(text(inst, 2), 'You cannot post in fsxNet General');
+
+        //  conference write access counts too
+        client.acs.hasMessageAreaWrite = () => true;
+        client.acs.hasMessageConfWrite = () => false;
+        client.press('p');
+        await settle();
+        assert.deepEqual(client.menuStack.calls, []);
+    });
+
+    it('p with no area highlighted does nothing', async () => {
+        db.stats = noneNew();
+        const { inst, client } = await enter('lampboardMain', {
+            config: { hideNoNew: true },
+        });
+        assert.equal(tv(inst).getItems().length, 0);
+        const before = text(inst, 2);
+        client.press('p');
+        await settle();
+        assert.deepEqual(client.menuStack.calls, []);
+        assert.equal(text(inst, 2), before);
+    });
+
+    it('p when the post menu cannot be opened: a status line, logged', async () => {
+        const client = new H.FakeClient();
+        client.menuStack.gotoError = new Error('No such menu');
+        const { inst } = await enter('lampboardMain', { client });
+        client.press('n'); //  fsx_gen
+        client.press('p');
+        await settle();
+        assert.equal(gotoCalls(client).length, 1);
+        assert.equal(text(inst, 2), 'That area cannot be opened right now.');
+        assert.ok(
+            client.logSink.some(
+                e => 'warn' === e.level && /cannot open the post menu/.test(e.args[1])
+            )
+        );
+    });
+
     it('coming back from reading: a rebuild, then focus snaps past the area read', async () => {
         const first = await enter('lampboardMain');
         first.client.press('n'); //  fsx_gen

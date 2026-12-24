@@ -135,6 +135,7 @@ lampboardLogin -> fullLoginSequenceFileScan -> fullLoginSequenceSysStats
 | `v` | Toggle your new scan areas / all areas |
 | `f` | Toggle showing only areas with new messages |
 | `m` | Mark the highlighted area read (asks first) |
+| `p` | Post a new message in the highlighted area |
 | `r` | Re-scan for new messages |
 | `s` | Sort by the next column; after the last, back to board order |
 | `o` | Flip the sort order |
@@ -152,12 +153,13 @@ The bindings are the `actionKeys` in the menu entries, so you can change them. F
 }
 ```
 
-The methods are `readArea`, `nextNew`, `toggleScope`, `toggleFilter`, `markRead`, `rescan`, `cycleSort`, `toggleSortOrder`, `help` and `quit`.
+The methods are `readArea`, `nextNew`, `toggleScope`, `toggleFilter`, `markRead`, `postNew`, `rescan`, `cycleSort`, `toggleSortOrder`, `help` and `quit`.
 
 ## How it behaves
 
 - **Scope.** It starts on your new scan areas (what the stock new scan would scan: your configured selection, or every area if you have not made one); `v` switches to every area you can read. Private mail and bulletins (System Internal) come first. Hidden conferences that new scan scans (such as ActivityPub) are listed in both scopes.
 - **Reading.** Enter opens your operator's new scan message list for the area (`newScanMessageList`), which starts at the first new message. Reading on past the last message brings you back to the index. An area with nothing new opens at its newest message (on an ENiGMA½ with `msg_list`'s `focusWhenNoneNew`; older versions open at the first). ActivityPub areas open the ActivityPub browser, and their pointer moves to the newest post first, as with the stock new scan.
+- **Posting.** `p` opens the new post editor (`messageBaseNewPost`) on the highlighted area. The area is handed to the editor, so your current message area does not change. Private mail (written from the mailbox), ActivityPub areas (from the ActivityPub menu), the rest of System Internal and areas you cannot write to show a status line instead.
 - **Coming back** from reading rebuilds the counts (one query) and moves the highlight to the next area with new mail if the one you read is done. Your scope, filter and sort stay as you left them while you are in the index (reading an area and coming back keeps them); leaving the index and entering it again starts from the configured defaults.
 - **`x` in the message list** leaves the index too (back to the menu, or on with the login).
 
@@ -198,7 +200,11 @@ Set these in the menu entry's `config`, or in `theme.hjson` under `customization
 | `emptyNoNewText` | `\|08No new messages` | The table when `hideNoNew` hides everything |
 | `unsupportedTerminalText` | `The message index needs an ANSI terminal.` | Main entry, non-ANSI caller |
 | `unsupportedCoreText` | `The message index is not available right now.` | Main entry, ENiGMA½ too old |
-| `menuUnavailableText` | `That area cannot be opened right now.` | Enter when the message list menu cannot be opened |
+| `menuUnavailableText` | `That area cannot be opened right now.` | Enter or `p` when the menu cannot be opened |
+| `postMenu` | `messageBaseNewPost` | Menu opened on `p` (a `msg_area_post_fse` entry); it gets the area as `extraArgs.messageAreaTag`, so the caller's current area is not changed |
+| `postNoWriteText` | `You cannot post in {areaName}` | `p` on an area the caller cannot write to (or a System Internal area other than private mail) |
+| `postPrivateText` | `Private mail is written from your mailbox` | `p` on private mail, which has its own editor |
+| `postActivityPubText` | `{areaName} is an ActivityPub area: post from the ActivityPub menu` | `p` on an ActivityPub area |
 | `mainInfoFormat10`, `11`, ... | see below | The `%TL10`+ custom range |
 
 The flow (main or login) is not a key: it is whether the entry has a `next`. Key bindings are `actionKeys`. Lampboard clears the screen itself when it draws.

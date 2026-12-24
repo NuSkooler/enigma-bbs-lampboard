@@ -22,6 +22,7 @@ describe('defaults: mergeDefaults()', () => {
         assert.deepEqual(merged.art, { main: 'LAMPBRD', help: 'LAMPBRDHLP' });
         assert.equal(merged.messageListMenu, 'newScanMessageList');
         assert.equal(merged.activityPubListMenu, 'newScanActivityPubList');
+        assert.equal(merged.postMenu, 'messageBaseNewPost');
         assert.equal(merged.initialScope, 'newscan');
         assert.equal(merged.snapToNew, true);
         assert.equal(merged.confirmMarkRead, true);

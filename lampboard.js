@@ -22,7 +22,15 @@ const {
     tableDefaults,
     infoFormatDefaults,
 } = require('./lib/defaults.js');
-const { buildRows, rowPatch, rowKeys, infoFields, isAreaRow } = require('./lib/rows.js');
+const {
+    SystemInternalConfTags,
+    PrivateMailAreaTag,
+    buildRows,
+    rowPatch,
+    rowKeys,
+    infoFields,
+    isAreaRow,
+} = require('./lib/rows.js');
 const {
     pickFocusIndex,
     visibleSortable,
@@ -127,6 +135,7 @@ exports.getModule = class LampboardModule extends MenuModule {
             toggleScope: (formData, extraArgs, cb) => this.toggleScope(cb),
             toggleFilter: (formData, extraArgs, cb) => this.toggleFilter(cb),
             markRead: (formData, extraArgs, cb) => this.markRead(cb),
+            postNew: (formData, extraArgs, cb) => this.postNew(cb),
             rescan: (formData, extraArgs, cb) => this.rescan(cb),
             cycleSort: (formData, extraArgs, cb) => this.cycleSort(cb),
             toggleSortOrder: (formData, extraArgs, cb) => this.toggleSortOrder(cb),
@@ -678,6 +687,58 @@ exports.getModule = class LampboardModule extends MenuModule {
                 }
             }
         );
+        return cb(null);
+    }
+
+    //
+    //  A new message in the highlighted area. The FSE takes the area from
+    //  extraArgs.messageAreaTag, so the caller's current area is left alone.
+    //  Areas the stock area chooser never offers are refused here with a
+    //  status line rather than an editor that cannot post.
+    //
+    postNew(cb) {
+        const tv = this.table();
+        const row = tv ? tv.getFocusedItem() : null;
+        if (!isAreaRow(row)) {
+            return cb(null);
+        }
+
+        const fields = this.fields();
+        const say = fmt => this.setStatus(stringFormat(fmt, fields, this.client));
+
+        if (PrivateMailAreaTag === row.areaTag) {
+            //  private mail has its own editor (recipient, address book)
+            say(this.config.postPrivateText);
+            return cb(null);
+        }
+        if (row.isActivityPub) {
+            //  ActivityPub posts go through the ActivityPub compose menu
+            say(this.config.postActivityPubText);
+            return cb(null);
+        }
+        //  the rest of System Internal (bulletins) is not offered for
+        //  posting by the stock area chooser either; and without write
+        //  access the editor would only refuse once open
+        if (
+            SystemInternalConfTags.includes(row.confTag) ||
+            !messageArea().hasMessageConfAndAreaWrite(this.client, row.areaTag)
+        ) {
+            say(this.config.postNoWriteText);
+            return cb(null);
+        }
+
+        const menuName = this.config.postMenu;
+        this.gotoMenu(menuName, { extraArgs: { messageAreaTag: row.areaTag } }, err => {
+            if (err) {
+                this.client.log.warn(
+                    { menuName, areaTag: row.areaTag, error: err.message },
+                    'lampboard: cannot open the post menu'
+                );
+                if (!this.left) {
+                    say(this.config.menuUnavailableText);
+                }
+            }
+        });
         return cb(null);
     }
 

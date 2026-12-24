@@ -81,6 +81,7 @@ describe('menus/lampboard.hjson', () => {
                 '@method:toggleScope',
                 '@method:toggleFilter',
                 '@method:markRead',
+                '@method:postNew',
                 '@method:rescan',
                 '@method:cycleSort',
                 '@method:toggleSortOrder',
@@ -162,7 +163,7 @@ describe('placeholder art', () => {
         );
         //  key lines: two-space indent, key, two or more spaces, description
         const lines = help.split('\r\n').map(plain);
-        const keyLines = lines.slice(2, 14);
+        const keyLines = lines.slice(2, 15);
         keyLines.forEach(l =>
             assert.match(l, /^ {2}\S(.*?\S)? {2,}\S/, `bad key line: ${l}`)
         );

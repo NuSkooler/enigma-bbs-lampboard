@@ -268,6 +268,8 @@ class FakeClient extends EventEmitter {
         this.acs = {
             hasMessageConfRead: () => true,
             hasMessageAreaRead: () => true,
+            hasMessageConfWrite: () => true,
+            hasMessageAreaWrite: () => true,
             hasMenuModuleAccess: () => true,
         };
         this.currentTheme = {

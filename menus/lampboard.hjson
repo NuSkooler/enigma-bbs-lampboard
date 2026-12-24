@@ -86,6 +86,10 @@
                             action: @method:markRead
                         }
                         {
+                            keys: [ "p", "shift + p" ]
+                            action: @method:postNew
+                        }
+                        {
                             keys: [ "r", "shift + r" ]
                             action: @method:rescan
                         }
@@ -180,6 +184,10 @@
                         {
                             keys: [ "m", "shift + m" ]
                             action: @method:markRead
+                        }
+                        {
+                            keys: [ "p", "shift + p" ]
+                            action: @method:postNew
                         }
                         {
                             keys: [ "r", "shift + r" ]
